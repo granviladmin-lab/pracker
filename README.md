@@ -19,7 +19,7 @@ The board syncs through a **private** GitHub repository that you own (it holds `
 
 1. Create a private repository for the data (for example `project-tracker-data`), with a README so it has a `main` branch.
 2. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new): *Repository access* → only that data repository; *Permissions* → **Contents: Read and write**.
-3. In the app, choose **Set up sync** (under the update bar), enter `owner/repository` and the token. Do this once on each device.
+3. In the app, tap the **Set up sync** button (next to Update and Undo), enter `owner/repository` and the token. Do this once on each device.
 
 Devices sync every 20 seconds while open, and when you return to the app. If two devices change the board at the same time, both changes are kept; for the same task the newer edit wins. Deletions sync too.
 

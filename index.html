@@ -67,6 +67,8 @@ form.cmd{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
 .btn{min-height:48px;padding:0 18px;border:2px solid var(--ink);background:var(--card);font-weight:600}
 .btn.pri{background:var(--ink);color:var(--bg)}
 .btn:disabled{opacity:.4;cursor:default}
+.btn.sync{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn.sync.on{border-color:var(--red)}
 .status{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:10px;font-size:14px;color:var(--grey);min-height:24px}
 .status b{color:var(--ink);font-weight:600}
 .status .say{flex:1 1 260px;color:var(--ink)}
@@ -197,6 +199,8 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;font-size:15p
     </div>
     <button class="btn pri" id="go">Update</button>
     <button class="btn" type="button" id="undo" disabled>Undo</button>
+    <button class="btn sync" type="button" id="syncBtn" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span id="syncLbl">Set up sync</span></button>
+    <a class="btn sync" id="syncLink" href="https://granviladmin-lab.github.io/pracker/" target="_blank" rel="noopener" hidden>Open synced web app</a>
   </form>
   <div class="status">
     <span class="say" id="say" aria-live="polite"></span>
@@ -417,11 +421,14 @@ function render(flash){
   chips();
 }
 function chips(){
-  const sc=$('#saveChip'),st=syncState;
+  const sc=$('#saveChip'),st=syncState,sb=$('#syncBtn');
+  $('#syncLink').hidden=!inClaude;sb.hidden=inClaude;
+  $('#syncLbl').textContent=!syncOn()?'Set up sync':st.s==='busy'?'Syncing…':st.s==='err'?'Sync error':'Synced';
+  sb.classList.toggle('on',syncOn()&&st.s!=='err');
   if(mode==='db')sc.innerHTML='<b>Saved</b> to the shared board';
   else if(mode!=='local')sc.innerHTML='';
-  else if(syncOn())sc.innerHTML=st.s==='busy'?'<b>Syncing…</b>':st.s==='err'?`<span class="serr">Sync failed: ${esc(st.msg)}</span> · <button class="link" id="syncNowB">retry</button> · <button class="link" id="syncSet">settings</button>`:st.s==='ok'?`<b>Synced</b> ${esc(new Date(st.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))} · <button class="link" id="syncSet">sync settings</button>`:'<b>Sync</b> starting…';
-  else sc.innerHTML=(window.AndroidApp?'<b>Saved</b> on this phone':'<b>Saved</b> in this browser')+(inClaude?'':' · <button class="link" id="syncSet">Set up sync</button>');
+  else if(syncOn())sc.innerHTML=st.s==='busy'?'<b>Syncing…</b>':st.s==='err'?`<span class="serr">Sync failed: ${esc(st.msg)}</span> · <button class="link" id="syncNowB">retry</button>`:st.s==='ok'?`<b>Synced</b> ${esc(new Date(st.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}`:'<b>Sync</b> starting…';
+  else sc.innerHTML=(window.AndroidApp?'<b>Saved</b> on this phone':'<b>Saved</b> in this browser');
   const c=aiCfg(),el=$('#aiChip');
   if(sample)el.innerHTML='<b>Claude</b> connected';
   else if(!inClaude&&c.key)el.innerHTML=`<b>${esc(c.prov==='anthropic'?'Claude API':c.prov==='openai'?'OpenAI':'AI')}</b> connected · <button class="link" id="aiSet">change</button>`;
@@ -848,7 +855,7 @@ const sDlg=$('#sDlg');
 const sErr=m=>{$('#sErr').textContent=m||''};
 document.addEventListener('click',e=>{
   if(e.target.id==='syncNowB')syncNow();
-  if(e.target.id!=='syncSet')return;
+  if(!e.target.closest('#syncSet,#syncBtn'))return;
   const c=syncCfg()||{};$('#sRepo').value=c.repo||DEFREPO;$('#sTok').value=c.token||'';$('#sOff').hidden=!c.token;sErr('');
   try{sDlg.showModal()}catch(x){sDlg.setAttribute('open','')}
 });
