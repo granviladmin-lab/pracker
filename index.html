@@ -237,6 +237,16 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;font-size:15p
 .gbar.c-done{border-color:var(--red)}.gbar.c-done i{background:var(--red);opacity:1}
 .gbar.late{border-color:var(--warn);border-width:2.5px}
 .gbar.nodue{border-style:dashed}
+.gbar.drag{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.gbar.drag:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.gbar.dragging{cursor:grabbing;box-shadow:0 4px 12px #0004;z-index:4;transition:none}
+.gh{position:absolute;top:-4px;bottom:-4px;width:12px;cursor:ew-resize;z-index:2}
+.gh.l{left:-6px}.gh.r{right:-6px}
+.gh::after{content:"";position:absolute;top:6px;bottom:6px;left:5px;width:2px;background:var(--ink);opacity:0;transition:opacity .15s}
+.gbar.drag:hover .gh::after,.gbar.dragging .gh::after{opacity:.6}
+.gbar.narrow .gh{display:none}
+.gtip{position:absolute;top:calc(50% - 16px);transform:translateY(-100%);background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;padding:3px 8px;white-space:nowrap;z-index:6;pointer-events:none}
+@media(pointer:coarse){.gbar.drag{height:26px;margin-top:-13px}.gh{width:18px}.gh.l{left:-9px}.gh.r{right:-9px}}
 .gbar.sum{height:10px;margin-top:-5px;background:var(--ink);border-color:var(--ink)}
 .gbar.sum i{display:none}
 .gtarget{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--warn);transform:rotate(45deg);z-index:2}
@@ -657,7 +667,7 @@ $('#pdStats').addEventListener('click',e=>{const b=e.target.closest('[data-open]
 /* ---------- views: board / gantt / wireframe ---------- */
 let view='board',gScope='one';
 try{view=['board','gantt','wire'].includes(localStorage.getItem(LSV))?localStorage.getItem(LSV):'board'}catch(e){}
-$('#views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;view=b.dataset.view;try{localStorage.setItem(LSV,view)}catch(x){}render()});
+$('#views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;view=b.dataset.view;$('#gantt').dataset.key='';try{localStorage.setItem(LSV,view)}catch(x){}render()});
 function renderView(P){
   $('#views').hidden=false;
   $('#views').querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===view));
@@ -687,7 +697,8 @@ function renderGantt(){
     if(px>=24?true:wd===1)head+=`<span style="left:${i*px+px/2}px">${dt.getDate()}</span>`;}
   if(td>=lo&&td<=hi)bg+=`<div class="now" style="left:${x(td)+px/2-1}px"></div>`;
   const bar=(t,sp,P)=>{const p=pct(t),late=t.due&&t.due<td&&p<100;
-    return `<div class="gbar c-${t.col}${late?' late':''}${sp.nodue?' nodue':''}" style="left:${x(sp.a)+2}px;width:${(dDiff(sp.a,sp.b)+1)*px-4}px" title="${esc(t.title)}: ${esc(fmtDate(sp.a))} to ${sp.nodue?'no due date':esc(fmtDate(sp.b))}, ${p}%"><i style="width:${p}%"></i></div>`};
+    const w=(dDiff(sp.a,sp.b)+1)*px-4;
+    return `<div class="gbar drag c-${t.col}${late?' late':''}${sp.nodue?' nodue':''}${w<40?' narrow':''}" data-id="${esc(t.id)}" data-a="${sp.a}" data-b="${sp.b}" tabindex="0" role="slider" aria-label="${esc(t.title)} dates" aria-valuetext="${esc(fmtDate(sp.a))} to ${sp.nodue?'no due date':esc(fmtDate(sp.b))}" style="left:${x(sp.a)+2}px;width:${w}px" title="${esc(t.title)}: ${esc(fmtDate(sp.a))} to ${sp.nodue?'no due date':esc(fmtDate(sp.b))}, ${p}%. Drag to move, drag an edge to change start or due."><i style="width:${p}%"></i><b class="gh l"></b><b class="gh r"></b></div>`};
   let rows='';
   groups.forEach(({P,ts})=>{
     if(gScope==='all'){const sp=ts.map(t=>taskSpan(t,P)),a=sp.map(s=>s.a).sort()[0],b=sp.map(s=>s.b).sort().pop();
@@ -696,17 +707,70 @@ function renderGantt(){
     ts.forEach(t=>{const sp=taskSpan(t,P),late=t.due&&t.due<td&&pct(t)<100;
       rows+=`<div class="grow" data-open="${esc(t.id)}" role="button" tabindex="0"><div class="glab"><b>${esc(t.title)}</b><span>${late?'<i style="font-style:normal;color:var(--warn);font-weight:600">Overdue</i> · ':''}${esc(CN[t.col])} · ${pct(t)}%${t.owner?' · '+esc(t.owner):''}</span></div><div class="gtl" style="width:${W}px">${bar(t,sp,P)}</div></div>`;});
   });
+  const key=cur+'|'+gScope,prevScroll=g.dataset.key===key&&g.querySelector('.gwrap')?g.querySelector('.gwrap').scrollLeft:null;
+  g.dataset.key=key;g.dataset.px=px;g.dataset.lo=lo;
   g.innerHTML=`<div class="gctl"><div class="seg" role="group" aria-label="Gantt scope"><button type="button" data-scope="one" aria-pressed="${gScope==='one'}">This project</button><button type="button" data-scope="all" aria-pressed="${gScope==='all'}">All projects</button></div>
     <span class="key"><i class="k-start"></i>Start</span><span class="key"><i class="k-doing"></i>Doing (fill = progress)</span><span class="key"><i class="k-done"></i>Done</span><span class="key"><i class="k-late"></i>Overdue</span></div>
     <div class="gwrap"><div class="gtable" style="width:calc(var(--lab) + ${W}px)">
     <div class="gbg" style="left:var(--lab);width:${W}px">${bg}</div>
     <div class="grow ghead"><div class="glab">${spans.length?'Bars run from start date to due date':''}</div><div class="gtl" style="width:${W}px">${head}</div></div>
     ${rows||'<div class="gempty">No tasks yet.</div>'}</div></div>
-    <p class="note">Tasks without a start date begin on the day they were added. A dashed bar has no due date yet. Tap a row to edit dates.</p>`;
-  const gw=g.querySelector('.gwrap');if(gw&&td>=lo)gw.scrollLeft=Math.max(0,x(td)-gw.clientWidth/3);
+    <p class="note">Drag a bar to move a task, or drag its left or right edge to change the start or due date. Tap a row to edit it. Tasks without a start date begin on the day they were added; a dashed bar has no due date yet.</p>`;
+  const gw=g.querySelector('.gwrap');if(gw)gw.scrollLeft=prevScroll!=null?prevScroll:td>=lo?Math.max(0,x(td)-gw.clientWidth/3):0;
 }
-$('#gantt').addEventListener('click',e=>{const sc=e.target.closest('[data-scope]');if(sc){gScope=sc.dataset.scope;renderGantt();return}const r=e.target.closest('[data-open]');if(r)openEdit(r.dataset.open)});
-$('#gantt').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();openEdit(e.target.dataset.open)}});
+$('#gantt').addEventListener('click',e=>{if(gSuppress){gSuppress=false;return}const sc=e.target.closest('[data-scope]');if(sc){gScope=sc.dataset.scope;renderGantt();return}const r=e.target.closest('[data-open]');if(r)openEdit(r.dataset.open)});
+$('#gantt').addEventListener('keydown',e=>{
+  const bar=e.target.closest&&e.target.closest('.gbar[data-id]');
+  if(bar&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();const d=e.key==='ArrowLeft'?-1:1;
+    commitDates(bar.dataset.id,e.shiftKey?'r':'m',bar.dataset.a,bar.dataset.b,bar.classList.contains('nodue'),d,true);return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open],.gbar[data-id]')){e.preventDefault();openEdit(e.target.dataset.open||e.target.dataset.id)}
+});
+
+/* drag gantt bars: middle moves the task, edges change start or due */
+let gDrag=null,gSuppress=false;
+function dragSpan(m,a,b,nodue,d){
+  if(m==='l'){const na=dAdd(a,d);return {a:na>b?b:na,b}}
+  if(m==='r'){const nb=dAdd(b,d);return {a,b:nb<a?a:nb}}
+  return {a:dAdd(a,d),b:nodue?dAdd(a,d):dAdd(b,d)};
+}
+function commitDates(id,m,a,b,nodue,d,focus){
+  const t=tasks[id];if(!t||!d)return;
+  const sp=dragSpan(m,a,b,nodue,d);
+  tx('change dates',touch=>{t.start=sp.a;if(!nodue||m==='r')t.due=sp.b;touch(id)});
+  say(`“${t.title}”: ${fmtDate(sp.a)} to ${t.due?fmtDate(t.due):'no due date'}`);
+  if(focus){const el=$('#gantt').querySelector(`.gbar[data-id="${id.replace(/"/g,'')}"]`);if(el)el.focus()}
+}
+$('#gantt').addEventListener('pointerdown',e=>{
+  const bar=e.target.closest('.gbar[data-id]');if(!bar||e.button>0)return;
+  const narrow=bar.classList.contains('narrow');
+  const m=!narrow&&e.target.closest('.gh.l')?'l':!narrow&&e.target.closest('.gh.r')?'r':'m';
+  gDrag={bar,id:bar.dataset.id,m,x0:e.clientX,a:bar.dataset.a,b:bar.dataset.b,nodue:bar.classList.contains('nodue'),d:0,moved:false,wrap:bar.closest('.gwrap'),s0:bar.closest('.gwrap').scrollLeft};
+  try{bar.setPointerCapture(e.pointerId)}catch(x){}
+  e.preventDefault();
+});
+$('#gantt').addEventListener('pointermove',e=>{
+  if(!gDrag)return;
+  const g=$('#gantt'),px=+g.dataset.px,lo=g.dataset.lo,w=gDrag.wrap,r=w.getBoundingClientRect();
+  if(e.clientX>r.right-30)w.scrollLeft+=px/2;else if(e.clientX<r.left+parseFloat(getComputedStyle(w).getPropertyValue('--lab'))+30)w.scrollLeft-=px/2;
+  const dx=e.clientX-gDrag.x0+(w.scrollLeft-gDrag.s0);
+  if(Math.abs(dx)>5)gDrag.moved=true;
+  if(!gDrag.moved)return;
+  const d=Math.round(dx/px),sp=dragSpan(gDrag.m,gDrag.a,gDrag.b,gDrag.nodue,d);gDrag.d=d;
+  const bar=gDrag.bar;bar.classList.add('dragging');
+  bar.style.left=(dDiff(lo,sp.a)*px+2)+'px';bar.style.width=((dDiff(sp.a,sp.b)+1)*px-4)+'px';
+  let tip=g.querySelector('.gtip');if(!tip){tip=document.createElement('div');tip.className='gtip';bar.parentNode.appendChild(tip)}
+  tip.textContent=gDrag.nodue&&gDrag.m!=='r'?'Starts '+fmtDate(sp.a):fmtDate(sp.a)+' → '+fmtDate(sp.b)+' · '+plural(dDiff(sp.a,sp.b)+1,'day');
+  tip.style.left=bar.style.left;
+});
+function endDrag(commit){
+  const dg=gDrag;gDrag=null;if(!dg)return;
+  const tip=$('#gantt').querySelector('.gtip');if(tip)tip.remove();
+  if(dg.moved){gSuppress=true;setTimeout(()=>{gSuppress=false},350)}
+  if(commit&&dg.moved&&dg.d){pendingRender=false;commitDates(dg.id,dg.m,dg.a,dg.b,dg.nodue,dg.d)}
+  else if(dg.moved)renderGantt();
+}
+$('#gantt').addEventListener('pointerup',()=>endDrag(true));
+$('#gantt').addEventListener('pointercancel',()=>endDrag(false));
 function renderWire(P){
   const all=projTasks(),td=today();
   $('#wire').innerHTML=`<div class="wf"><div class="wroot"><b>${esc(P.name)}</b><span>${projPct(P.id)}% complete · ${plural(all.length,'task')}${P.start?' · from '+esc(fmtDate(P.start)):''}${P.end?' · target '+esc(fmtDate(P.end)):''}</span>${P.desc?`<p>${esc(P.desc)}</p>`:''}</div>
@@ -1117,7 +1181,7 @@ async function uploadLocalFiles(){
     f.gh=path;f.data='';t.updated=Date.now();
   }
 }
-function softRender(){if([dlg,pDlg,aiDlg,sDlg,lb].some(d=>d.open)||adding||addingP)pendingRender=true;else render()}
+function softRender(){if([dlg,pDlg,aiDlg,sDlg,lb].some(d=>d.open)||adding||addingP||gDrag)pendingRender=true;else render()}
 async function syncNow(){
   clearTimeout(syncTimer);
   if(!syncOn())return;
