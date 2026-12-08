@@ -83,6 +83,8 @@ class MainActivity : ComponentActivity() {
             allowFileAccess = false
             allowContentAccess = false
             mediaPlaybackRequiresUserGesture = true
+            // Follow the phone's font size, but cap it so the board layout keeps working.
+            textZoom = (resources.configuration.fontScale * 100).toInt().coerceIn(85, 115)
         }
         web.addJavascriptInterface(Bridge(), "AndroidApp")
         web.webViewClient = object : WebViewClient() {

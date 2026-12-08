@@ -171,6 +171,39 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;font-size:15p
 @media(max-width:1080px) and (min-width:861px){.board{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
 @media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px max(3vw,16px);flex-direction:row;align-items:stretch;overflow-x:auto;gap:6px}.side h2{display:none}.pl{display:flex;gap:6px}.pi{width:auto;min-width:160px;max-width:220px;flex:none}.padd{margin:0;flex:none}.padd button{height:100%}.padd form{display:flex}.padd input{width:180px}}
 @media(max-width:600px){header.top{grid-template-columns:minmax(0,1fr) auto}.overall .num{font-size:48px}.btn{padding:0 14px}.row2{grid-template-columns:minmax(0,1fr)}}
+.ctabs{display:none}
+@media(max-width:600px){
+.wrap{padding:12px 14px 32px}
+header.top{gap:6px 12px;padding-top:10px;border-top-width:6px;align-items:center}
+h1{font-size:26px}
+.sub{display:none}
+.overall .num{font-size:36px}
+.overall .cap{font-size:13px;white-space:normal;max-width:13em;margin-left:auto}
+form.cmd{margin-top:12px;gap:6px}
+.cmd .inbox{flex-basis:100%}
+.mic{width:48px}
+.cmd .btn{flex:1 1 0;min-height:44px;padding:0 10px;justify-content:center}
+.cmd .btn.pri{flex-grow:1.4}
+.status{font-size:13px;gap:2px 12px;margin-top:8px}
+.ctabs{display:flex;position:sticky;top:0;z-index:5;background:var(--bg);margin:10px -14px 0;padding:8px 14px;gap:6px;border-bottom:1px solid var(--line)}
+.ctabs button{flex:1;min-height:44px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px}
+.ctabs button b{font-variant-numeric:tabular-nums;font-weight:800}
+.ctabs button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.ctabs button[data-go=done].on{border-color:var(--red);background:var(--red);color:var(--onacc)}
+.board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:12px -14px 0;padding:0 14px 8px;scroll-padding:0 14px;scrollbar-width:none;overscroll-behavior-x:contain}
+.board::-webkit-scrollbar{display:none}
+.col{flex:0 0 calc(100% - 22px);scroll-snap-align:start;padding-top:8px;min-height:50vh}
+.ch{display:none}
+.tile{padding:10px 12px 6px}
+.th h3{font-size:16px}
+.cl label{font-size:15px;padding:6px 0}
+.note{margin-top:16px}
+.pi{min-width:140px;padding:8px 10px}
+dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-top-width:6px}
+dialog form{min-height:100%;align-content:start;padding:16px 16px 0}
+dialog h2{font-size:24px}
+dialog .act{position:sticky;bottom:0;background:var(--bg);padding:10px 0 14px;border-top:1px solid var(--line)}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -200,7 +233,7 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;font-size:15p
     </div>
     <button class="btn pri" id="go">Update</button>
     <button class="btn" type="button" id="undo" disabled>Undo</button>
-    <button class="btn sync" type="button" id="syncBtn" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span id="syncLbl">Set up sync</span></button>
+    <button class="btn sync" type="button" id="syncBtn" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span id="syncLbl">Sync</span></button>
     <a class="btn sync" id="syncLink" href="https://granviladmin-lab.github.io/pracker/" target="_blank" rel="noopener" hidden>Open synced web app</a>
   </form>
   <div class="status">
@@ -209,6 +242,7 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;font-size:15p
     <span id="saveChip"></span>
   </div>
 
+  <nav class="ctabs" id="ctabs" aria-label="Columns"></nav>
   <main class="board" id="board"></main>
   <p class="note" id="note"></p>
 </div>
@@ -411,6 +445,7 @@ function render(flash){
     <div class="list">${ts.map(tileHTML).join('')||`<p class="empty">${c.k==='done'?'Finished tiles land here.':'No tasks here.'}</p>`}</div>
     <div class="add">${adding===c.k?`<form data-col="${c.k}"><input id="addIn" placeholder="Task name" maxlength="120" aria-label="New task name"><button class="btn pri">Add</button></form>`:`<button data-add="${c.k}">+ Add task</button>`}</div></section>`;
   }).join('');
+  renderTabs();
   const op=all.length?Math.round(all.reduce((s,t)=>s+pct(t),0)/all.length):0;
   const items=all.flatMap(t=>t.items),done=items.filter(i=>i.done).length;
   $('#oNum').textContent=op+'%';$('#oBar').style.width=op+'%';
@@ -424,7 +459,7 @@ function render(flash){
 function chips(){
   const sc=$('#saveChip'),st=syncState,sb=$('#syncBtn');
   $('#syncLink').hidden=!inClaude;sb.hidden=inClaude;
-  $('#syncLbl').textContent=!syncOn()?'Set up sync':st.s==='busy'?'Syncing…':st.s==='err'?'Sync error':'Synced';
+  $('#syncLbl').textContent=!syncOn()?(matchMedia('(max-width:600px)').matches?'Sync':'Set up sync'):st.s==='busy'?'Syncing…':st.s==='err'?'Sync error':'Synced';
   sb.classList.toggle('on',syncOn()&&st.s!=='err');
   if(mode==='db')sc.innerHTML='<b>Saved</b> to the shared board';
   else if(mode!=='local')sc.innerHTML='';
@@ -437,6 +472,21 @@ function chips(){
   else el.textContent='Basic commands only';
 }
 function say(m,err){const s=$('#say');s.textContent=m;s.classList.toggle('err',!!err)}
+
+/* ---------- phone: swipeable columns with tabs ---------- */
+const phone=matchMedia('(max-width:600px)');
+let curCol='start';
+function renderTabs(){
+  $('#ctabs').innerHTML=COLS.map(c=>`<button type="button" data-go="${c.k}" class="${c.k===curCol?'on':''}" aria-pressed="${c.k===curCol}">${c.n} <b>${colTasks(c.k).length}</b></button>`).join('');
+  if(phone.matches)requestAnimationFrame(()=>showCol(curCol,false));
+}
+function showCol(k,smooth){const b=$('#board'),el=b.querySelector(`.col[data-col="${k}"]`);if(el)b.scrollTo({left:b.scrollLeft+el.getBoundingClientRect().left-b.getBoundingClientRect().left-14,behavior:smooth?'smooth':'auto'})}
+$('#ctabs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;curCol=b.dataset.go;markTab();showCol(curCol,!matchMedia('(prefers-reduced-motion:reduce)').matches)});
+function markTab(){$('#ctabs').querySelectorAll('[data-go]').forEach(b=>{const on=b.dataset.go===curCol;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+let tabRaf=0;
+$('#board').addEventListener('scroll',()=>{if(!phone.matches||tabRaf)return;tabRaf=requestAnimationFrame(()=>{tabRaf=0;const b=$('#board'),cols=[...b.querySelectorAll('.col')];if(!cols.length)return;
+  let best=cols[0],d=1e9;cols.forEach(c=>{const x=Math.abs(c.getBoundingClientRect().left-b.getBoundingClientRect().left-14);if(x<d){d=x;best=c}});
+  if(best.dataset.col!==curCol){curCol=best.dataset.col;markTab()}})},{passive:true});
 
 /* ---------- board events ---------- */
 const board=$('#board');
