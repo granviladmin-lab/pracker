@@ -169,7 +169,41 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;font-size:15p
 #lbName{overflow-wrap:anywhere;font-size:14px}
 @media(max-width:1080px){.board{grid-template-columns:minmax(0,1fr);gap:28px}.col{min-height:0}}
 @media(max-width:1080px) and (min-width:861px){.board{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
-@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px max(3vw,16px);flex-direction:row;align-items:stretch;overflow-x:auto;gap:6px}.side h2{display:none}.pl{display:flex;gap:6px}.pi{width:auto;min-width:160px;max-width:220px;flex:none}.padd{margin:0;flex:none}.padd button{height:100%}.padd form{display:flex}.padd input{width:180px}}
+.bnav,.scrim{display:none}
+@media(max-width:860px),(max-height:560px){
+.app{grid-template-columns:minmax(0,1fr)}
+.side{position:fixed;z-index:40;top:0;left:0;bottom:0;width:min(86vw,330px);height:100dvh;padding:20px 12px calc(84px + env(safe-area-inset-bottom));transform:translateX(-102%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s;box-shadow:none}
+.app.drawer .side{transform:none;visibility:visible;transition:transform .22s ease;box-shadow:8px 0 32px #0005}
+.side .lg{display:inline!important}
+.scrim{display:block;position:fixed;inset:0;z-index:39;background:#0007}
+.scrim[hidden]{display:none}
+.views{display:none!important}
+.wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.bnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;z-index:30;left:0;right:0;bottom:0;background:var(--bg);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+.bnav button{min-height:58px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:700;color:var(--grey);padding:0 4px}
+.bnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bnav button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 4px var(--red)}
+.bnav #bProj{color:var(--ink)}
+.bnav #bProj[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+.bnav button:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+}
+@media(max-height:560px){
+.bnav button{min-height:48px;flex-direction:row;gap:8px;font-size:14px}
+.side{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+.wrap{padding-top:10px;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+header.top{padding-top:8px;border-top-width:6px;gap:2px 12px}
+h1{font-size:26px;line-height:1.1}
+.sub,.lg{display:none}
+.overall .num{font-size:32px}
+.overall .cap{font-size:13px}
+form.cmd{margin-top:8px;flex-wrap:nowrap;gap:6px}
+.cmd .inbox{flex:1 1 auto;min-width:0}
+.cmd .btn{min-height:44px;padding:0 12px;white-space:nowrap}
+.status{margin-top:4px;font-size:13px;min-height:0}
+.status .say:empty{display:none}
+.pdet{margin-top:10px}
+.pdet summary{min-height:40px;padding:6px 12px}
+}
 @media(max-width:600px){header.top{grid-template-columns:minmax(0,1fr) auto}.overall .num{font-size:48px}.btn{padding:0 14px}.row2{grid-template-columns:minmax(0,1fr)}}
 .ctabs{display:none}
 .pdet{margin-top:14px;border:1px solid var(--line);background:var(--card)}
@@ -280,7 +314,7 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;font-size:15p
 .wtask li.d::before{background:var(--red);border-color:var(--red)}
 .wnone{font-size:13px;color:var(--grey);padding:4px 0}
 @media(max-width:600px){
-.wrap{padding:12px 14px 32px}
+.wrap{padding:12px 14px calc(84px + env(safe-area-inset-bottom))}
 header.top{grid-template-columns:minmax(0,1fr);gap:4px;padding-top:10px;border-top-width:6px}
 h1{font-size:24px;line-height:1.1}
 .ttl .icon{width:40px;height:40px}
@@ -311,11 +345,6 @@ form.cmd{margin-top:10px;gap:6px}
 .th h3{font-size:16px}
 .cl label{font-size:15px;padding:6px 0}
 .note{margin-top:16px}
-.side{padding:8px 14px;gap:6px}
-.pi{min-width:0;max-width:200px;padding:6px 12px;min-height:44px;gap:2px 10px}
-.pi .pn{font-size:15px}
-.pi .ps{display:none}
-.padd button{padding:0 14px;min-height:44px}
 .pdb{grid-template-columns:minmax(0,1fr);gap:8px;padding:0 12px 14px}
 .pdet summary{padding:8px 12px}
 .views{margin-top:12px}.views button{flex:1;padding:0 6px}
@@ -333,8 +362,15 @@ dialog .act{position:sticky;bottom:0;background:var(--bg);padding:10px 0 14px;bo
 </style>
 </head>
 <body>
+<div class="scrim" id="scrim" hidden></div>
+<nav class="bnav" id="bnav" aria-label="Main">
+  <button type="button" id="bProj" aria-expanded="false" aria-controls="side"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"/><path d="M3 7V5h6"/></svg><span>Projects</span></button>
+  <button type="button" data-view="board"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16"/><rect x="10" y="4" width="5" height="11"/><rect x="17" y="4" width="4" height="7"/></svg><span>Board</span></button>
+  <button type="button" data-view="gantt"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v16h18"/><path d="M6 8h7M9 12h8M12 16h6" stroke-width="3"/></svg><span>Gantt</span></button>
+  <button type="button" data-view="wire"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="4"/><rect x="3" y="15" width="6" height="5"/><rect x="15" y="15" width="6" height="5"/><path d="M12 7v4M6 15v-4h12v4"/></svg><span>Wireframe</span></button>
+</nav>
 <div class="app">
-<aside class="side" aria-label="Projects">
+<aside class="side" id="side" aria-label="Projects">
   <h2 class="x">Pracker</h2>
   <nav class="pl" id="plist"></nav>
   <div class="padd" id="padd"></div>
@@ -499,7 +535,7 @@ function pickCur(){
   let s=null;try{s=localStorage.getItem(LSC)}catch(e){}
   cur=l.some(p=>p.id===s)?s:(l[0]?l[0].id:null);
 }
-function selectProject(id){cur=id;adding=null;try{localStorage.setItem(LSC,id)}catch(e){}render();say('')}
+function selectProject(id){drawer(false);cur=id;adding=null;try{localStorage.setItem(LSC,id)}catch(e){}render();say('')}
 const findProject=ref=>{const r=String(ref||'').toLowerCase().trim();if(!r)return null;const l=projList();return l.find(p=>p.id===ref)||l.find(p=>p.name.toLowerCase()===r)||l.find(p=>p.name.toLowerCase().includes(r))||l.find(p=>r.includes(p.name.toLowerCase()))||null};
 const maxOrder=c=>colTasks(c).reduce((m,t)=>Math.max(m,t.order||0),0);
 const colKey=w=>{w=String(w||'').toLowerCase().trim();return {start:'start','to do':'start',todo:'start',backlog:'start',doing:'doing','in progress':'doing',progress:'doing',done:'done',complete:'done',completed:'done',finished:'done'}[w]||null};
@@ -577,7 +613,7 @@ function render(flash){
   $('#pName').textContent=P?P.name:'Pracker';$('#pEdit').hidden=!P;
   if(!P){
     $('#pdet').hidden=true;$('#views').hidden=true;$('#gantt').hidden=true;$('#wire').hidden=true;$('#ctabs').hidden=true;b.hidden=false;
-    b.innerHTML='<div class="nop"><h2 class="x">No projects yet</h2><p>Create a project in the sidebar, or say “create a project called Kitchen remodel with tasks for demolition, cabinets and painting”.</p></div>';
+    b.innerHTML='<div class="nop"><h2 class="x">No projects yet</h2><p>Create a project from the Projects list, or say “create a project called Kitchen remodel with tasks for demolition, cabinets and painting”.</p></div>';
     $('#oNum').textContent='0%';$('#oBar').style.width='0';$('#oCap').textContent='overall progress';$('#note').textContent='';$('#undo').disabled=!undoStack.length;chips();return;
   }
   const all=projTasks();
@@ -602,7 +638,7 @@ function render(flash){
 function chips(){
   const sc=$('#saveChip'),st=syncState,sb=$('#syncBtn');
   $('#syncLink').hidden=!inClaude;sb.hidden=inClaude;
-  $('#syncLbl').textContent=!syncOn()?(matchMedia('(max-width:600px)').matches?'Sync':'Set up sync'):st.s==='busy'?'Syncing…':st.s==='err'?'Sync error':'Synced';
+  $('#syncLbl').textContent=!syncOn()?(matchMedia('(max-width:600px),(max-height:560px)').matches?'Sync':'Set up sync'):st.s==='busy'?'Syncing…':st.s==='err'?'Sync error':'Synced';
   sb.classList.toggle('on',syncOn()&&st.s!=='err');
   if(mode==='db')sc.innerHTML='<b>Saved</b> to the shared board';
   else if(mode!=='local')sc.innerHTML='';
@@ -667,10 +703,26 @@ $('#pdStats').addEventListener('click',e=>{const b=e.target.closest('[data-open]
 /* ---------- views: board / gantt / wireframe ---------- */
 let view='board',gScope='one';
 try{view=['board','gantt','wire'].includes(localStorage.getItem(LSV))?localStorage.getItem(LSV):'board'}catch(e){}
-$('#views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;view=b.dataset.view;$('#gantt').dataset.key='';try{localStorage.setItem(LSV,view)}catch(x){}render()});
+function setView(v){if(v===view){scrollTo({top:0,behavior:'smooth'});return}view=v;$('#gantt').dataset.key='';try{localStorage.setItem(LSV,view)}catch(x){}render();scrollTo({top:0})}
+$('#views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view)});
+const compact=matchMedia('(max-width:860px),(max-height:560px)');
+function drawer(open){
+  const app=$('.app');if(!app||app.classList.contains('drawer')===open)return;
+  app.classList.toggle('drawer',open);$('#scrim').hidden=!open;$('#bProj').setAttribute('aria-expanded',open);
+  if(open){setTimeout(()=>{const c=$('.pi[aria-current=true]')||$('#pAdd');if(c)c.focus()},60)}
+  else{if(addingP){addingP=false;renderSide()}if($('#side').contains(document.activeElement))$('#bProj').focus()}
+}
+$('#bnav').addEventListener('click',e=>{
+  if(e.target.closest('#bProj')){drawer(!$('.app').classList.contains('drawer'));return}
+  const b=e.target.closest('[data-view]');if(b){drawer(false);setView(b.dataset.view)}
+});
+$('#scrim').addEventListener('click',()=>drawer(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.app').classList.contains('drawer')&&!addingP)drawer(false)});
+compact.addEventListener('change',()=>drawer(false));
 function renderView(P){
   $('#views').hidden=false;
   $('#views').querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===view));
+  $('#bnav').querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===view));
   const isB=view==='board';
   $('#board').hidden=!isB;$('#ctabs').hidden=!isB;$('#note').hidden=!isB;
   $('#gantt').hidden=view!=='gantt';$('#wire').hidden=view!=='wire';
@@ -1103,6 +1155,7 @@ if(AND&&AND.voiceAvailable()){
 window.__ptBack=()=>{
   for(const d of [$('#lb'),$('#sDlg'),$('#pDlg'),$('#aiDlg'),$('#dlg')])if(d.open){d.close();return true}
   if(adding||addingP){adding=null;addingP=false;render();return true}
+  if($('.app').classList.contains('drawer')){drawer(false);return true}
   return false;
 };
 
