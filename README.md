@@ -7,6 +7,8 @@ A multi-project board with **Start / Doing / Done** columns. Each task is a tile
 - **Projects sidebar** to switch between boards
 - **Voice and AI updates**: say or type “mark mobile nav done on homepage wireframes” or “create a project called Kitchen remodel with tasks…”. Connect Claude (Anthropic), OpenAI or any OpenAI-compatible provider with your own API key; simple commands work without AI.
 - **Notes, pasted screenshots and attachments** on every task
+- **Project details** panel: description, start and target dates, overdue and upcoming tasks, open tasks per person
+- **Board, Gantt and Wireframe views** for every project (Gantt can show all projects at once)
 - **Undo** for every change
 
 **Web app:** https://granviladmin-lab.github.io/pracker/
