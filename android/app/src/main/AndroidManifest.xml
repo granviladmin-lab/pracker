@@ -10,7 +10,7 @@
     </queries>
 
     <application
-        android:label="Project Tracker"
+        android:label="Pracker"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme"

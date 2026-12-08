@@ -8,6 +8,6 @@ cd "$(dirname "$0")"
 cp ../index.html app/src/main/assets/index.html
 ./gradlew --quiet assembleDebug
 mkdir -p out
-cp app/build/outputs/apk/debug/app-debug.apk out/ProjectTracker.apk
-echo "APK: $(pwd)/out/ProjectTracker.apk"
-if [[ "${1:-}" == install ]]; then adb install -r out/ProjectTracker.apk; fi
+cp app/build/outputs/apk/debug/app-debug.apk out/Pracker.apk
+echo "APK: $(pwd)/out/Pracker.apk"
+if [[ "${1:-}" == install ]]; then adb install -r out/Pracker.apk; fi

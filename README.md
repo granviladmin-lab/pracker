@@ -1,4 +1,6 @@
-# Project Tracker
+# Pracker
+
+*Pracker* is short for **pr**oject tr**acker**.
 
 A multi-project board with **Start / Doing / Done** columns. Each task is a tile with a checklist; ticking items updates its progress percentage and moves the tile automatically (first tick → Doing, 100% → Done). Tiles can also be dragged or moved with the arrow buttons.
 
@@ -7,9 +9,9 @@ A multi-project board with **Start / Doing / Done** columns. Each task is a tile
 - **Notes, pasted screenshots and attachments** on every task
 - **Undo** for every change
 
-**Web app:** https://granviladmin-lab.github.io/project-tracker/
+**Web app:** https://granviladmin-lab.github.io/pracker/
 
-**Android app:** download `ProjectTracker.apk` from [Releases](../../releases), or build it with `android/build.sh` (needs the Android SDK and JDK 21).
+**Android app:** download `Pracker.apk` from [Releases](../../releases), or build it with `android/build.sh` (needs the Android SDK and JDK 21).
 
 ## Sync between the web app and the Android app
 

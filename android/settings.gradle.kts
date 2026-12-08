@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "ProjectTracker"
+rootProject.name = "Pracker"
 include(":app")

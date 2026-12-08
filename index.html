@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Project Tracker</title>
-<meta name="claude:search" content="A multi-project tracker: a sidebar on the left switches between projects, and each project has a three-column board with Start, Doing and Done columns where each task is a tile with its own checklist. Ticking checklist items updates a progress percentage and can move the tile to the next column automatically. Tiles can also be dragged or moved with buttons, notes can hold pasted screenshots and file attachments, and the board can be updated by typing or speaking plain-language commands that AI turns into changes. A kanban board in a clean Swiss timetable style.">
+<title>Pracker</title>
+<meta name="claude:search" content="Pracker, short for project tracker, is a multi-project tracker: a sidebar on the left switches between projects, and each project has a three-column board with Start, Doing and Done columns where each task is a tile with its own checklist. Ticking checklist items updates a progress percentage and can move the tile to the next column automatically. Tiles can also be dragged or moved with buttons, notes can hold pasted screenshots and file attachments, and the board can be updated by typing or speaking plain-language commands that AI turns into changes. A kanban board in a clean Swiss timetable style.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
@@ -174,14 +174,14 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:400;font-size:15p
 <body>
 <div class="app">
 <aside class="side" aria-label="Projects">
-  <h2 class="x">Projects</h2>
+  <h2 class="x">Pracker</h2>
   <nav class="pl" id="plist"></nav>
   <div class="padd" id="padd"></div>
 </aside>
 <div class="wrap">
   <header class="top">
     <div>
-      <div class="ttl"><h1 class="x" id="pName">Project tracker</h1><button class="icon" id="pEdit" aria-label="Rename or delete this project" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
+      <div class="ttl"><h1 class="x" id="pName">Pracker</h1><button class="icon" id="pEdit" aria-label="Rename or delete this project" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
       <p class="sub" id="sub">Tick the checklist and tiles move themselves. Or just say what changed.</p>
     </div>
     <div class="overall" aria-live="polite"><div class="num x" id="oNum">0%</div><div class="cap" id="oCap">overall progress</div></div>
@@ -394,7 +394,7 @@ function render(flash){
   if(mode==='loading'){b.innerHTML=COLS.map(c=>`<section class="col" data-col="${c.k}"><div class="ch"><span class="count x">–</span><h2 class="x">${c.n}</h2></div><p class="empty">Loading saved board…</p></section>`).join('');return}
   renderSide();
   const P=projList().find(p=>p.id===cur);
-  $('#pName').textContent=P?P.name:'Project tracker';$('#pEdit').hidden=!P;
+  $('#pName').textContent=P?P.name:'Pracker';$('#pEdit').hidden=!P;
   if(!P){
     b.innerHTML='<div class="nop"><h2 class="x">No projects yet</h2><p>Create a project in the sidebar, or say “create a project called Kitchen remodel with tasks for demolition, cabinets and painting”.</p></div>';
     $('#oNum').textContent='0%';$('#oBar').style.width='0';$('#oCap').textContent='overall progress';$('#note').textContent='';$('#undo').disabled=!undoStack.length;chips();return;
