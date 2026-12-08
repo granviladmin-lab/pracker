@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="432" height="432">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F2A1C"/>
+      <stop offset="1" stop-color="#050B08"/>
+    </linearGradient>
+    <pattern id="grid" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="0.55" fill="#2FD67B" fill-opacity="0.16"/>
+    </pattern>
+  </defs>
+  <!-- background layer -->
+  <rect width="108" height="108" fill="url(#bg)"/>
+  <rect width="108" height="108" fill="url(#grid)"/>
+  <path d="M0,22 H18 L26,30 V40 M108,86 H90 L82,78 V70 M0,92 H14 L20,86 M108,16 H94 L88,22" fill="none" stroke="#2FD67B" stroke-opacity="0.14" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- foreground layer -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#2FD67B" stroke-opacity="0.22" stroke-width="12">
+      <path d="M40,78 V32 H57 A13,13 0 0 1 57,58 H40"/>
+    </g>
+    <g stroke="#2FD67B" stroke-width="2.4">
+      <path d="M40,44 H32"/>
+      <path d="M40,68 H48 L54,74 H65"/>
+      <path d="M70,45 H77"/>
+    </g>
+    <path d="M40,78 V32 H57 A13,13 0 0 1 57,58 H40" stroke="#2FD67B" stroke-width="6"/>
+    <path d="M49.5,45 L54.5,50 L63,39.5" stroke="#FFFFFF" stroke-width="4"/>
+  </g>
+  <g fill="#2FD67B">
+    <circle cx="40" cy="79" r="5"/>
+    <circle cx="30" cy="44" r="3.2"/>
+    <circle cx="68" cy="74" r="3.2"/>
+    <circle cx="79.5" cy="45" r="3.2"/>
+  </g>
+  <g fill="#050B08">
+    <circle cx="40" cy="79" r="2"/>
+    <circle cx="30" cy="44" r="1.3"/>
+    <circle cx="68" cy="74" r="1.3"/>
+    <circle cx="79.5" cy="45" r="1.3"/>
+  </g>
+</svg>

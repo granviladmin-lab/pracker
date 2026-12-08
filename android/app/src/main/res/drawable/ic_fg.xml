@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Three board columns with tiles; the last column is complete (tick). Safe zone 33..75. -->
+<!-- Pracker icon foreground: a circuit-trace "P" with a check mark and solder pads. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M34,35h11v3h-11z M48.5,35h11v3h-11z M63,35h11v3h-11z" />
-    <path android:fillColor="#FFFFFF" android:fillAlpha="0.55" android:pathData="M34,41h11v8h-11z M34,52h11v8h-11z M34,63h11v8h-11z" />
-    <path android:fillColor="#FFFFFF" android:fillAlpha="0.8" android:pathData="M48.5,41h11v8h-11z M48.5,52h11v8h-11z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M63,41h11v16h-11z" />
-    <path android:strokeColor="#00873E" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M65.5,49.5l3,3l4,-6" />
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#382FD67B" android:strokeWidth="12" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M40,78 V32 H57 A13,13 0 0 1 57,58 H40" />
+    <path android:strokeColor="#FF2FD67B" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M40,44 H32 M40,68 H48 L54,74 H65 M70,45 H77" />
+    <path android:strokeColor="#FF2FD67B" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M40,78 V32 H57 A13,13 0 0 1 57,58 H40" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M49.5,45 L54.5,50 L63,39.5" />
+    <path android:fillColor="#FF2FD67B" android:pathData="M35,79 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <path android:fillColor="#FF050B08" android:pathData="M38,79 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+    <path android:fillColor="#FF2FD67B" android:pathData="M26.8,44 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#FF050B08" android:pathData="M28.7,44 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0" />
+    <path android:fillColor="#FF2FD67B" android:pathData="M64.8,74 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#FF050B08" android:pathData="M66.7,74 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0" />
+    <path android:fillColor="#FF2FD67B" android:pathData="M76.3,45 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#FF050B08" android:pathData="M78.2,45 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0" />
 </vector>
