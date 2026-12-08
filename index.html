@@ -831,8 +831,13 @@ async function syncNow(){
   if(syncing){syncAgain=true;return}
   syncing=true;setSync('busy');
   try{
-    await uploadLocalFiles();
     const c=syncCfg();
+    if(!c.priv){
+      const rr=await ghApi(`/repos/${c.repo}`);if(!rr.ok)throw await ghErr(rr);
+      if((await rr.json()).private!==true)throw new Error('“'+c.repo+'” is public, so sync is paused to keep your board private. Tap Sync and choose a private repository');
+      c.priv=true;try{localStorage.setItem(LSS,JSON.stringify(c))}catch(e){}
+    }
+    await uploadLocalFiles();
     for(let i=0;;i++){
       const {sha,data}=await pullRemote(),before=canon(stateObj());
       if(data)mergeRemote(data);
@@ -871,7 +876,8 @@ $('#sf').addEventListener('submit',async e=>{
   try{
     const r=await ghApi(`/repos/${repo}`,{},{token});if(!r.ok)throw await ghErr(r);
     const j=await r.json();if(j.permissions&&j.permissions.push===false)throw new Error('the token can read the repository but not write to it');
-    localStorage.setItem(LSS,JSON.stringify({repo,token}));sDlg.close();
+    if(j.private!==true)throw new Error('“'+repo+'” is public, so anyone could read your board. Choose a private repository, such as '+DEFREPO);
+    localStorage.setItem(LSS,JSON.stringify({repo,token,priv:true}));sDlg.close();
     say('Sync connected. Merging this device’s board with GitHub…');syncNow();
   }catch(err){sErr('Could not connect: '+(err&&err.message||'network error')+'.')}
   finally{$('#sSave').disabled=false}

@@ -4,3 +4,4 @@ android/.gradle/
 android/out/
 android/local.properties
 android/app/src/main/assets/index.html
+board.json
