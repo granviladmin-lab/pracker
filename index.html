@@ -228,6 +228,17 @@ form.cmd{margin-top:8px;flex-wrap:nowrap;gap:6px}
 .fact.g{border-top-color:var(--red)}
 .plists{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px}
 .plist h3{font-size:14px;margin:0 0 4px}
+.ialert{--or:light-dark(#b45309,#ffa94d);margin-top:10px;border:2px solid var(--or);border-left-width:8px;background:light-dark(#fff4e5,#2a1a06);padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.ialert .ih{font-weight:700;color:var(--or);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ialert .ih svg{flex:none}
+.ialert ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;flex:1 1 auto;min-width:0}
+.ialert li button{min-height:36px;border:1px solid var(--or);background:var(--card);color:var(--ink);padding:4px 10px;font:inherit;font-size:14px;cursor:pointer;display:flex;gap:6px;align-items:baseline;max-width:100%;text-align:left}
+.ialert li button em{font-style:normal;font-size:12px;color:var(--or);font-weight:600;white-space:nowrap}
+.ialert .who{margin-left:auto;font-size:13px;color:var(--grey)}
+.ialert .who button,.ialert .ip button.link{color:var(--or)}
+.ialert .ip{font-size:14px;margin:0}
+.tile.imm{box-shadow:inset 6px 0 0 light-dark(#b45309,#ffa94d)}
+.ibadge{display:inline-block;font-size:12px;font-weight:700;color:light-dark(#b45309,#ffa94d);border:1px solid currentColor;padding:0 6px;margin-right:6px;letter-spacing:.02em}
 .plist ul{list-style:none;margin:0;padding:0}
 .plist li{border-bottom:1px solid var(--line)}
 .plist button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:8px;width:100%;padding:7px 0;cursor:pointer;font-size:15px;min-height:40px;align-items:center}
@@ -413,6 +424,7 @@ dialog .act{position:sticky;bottom:0;background:var(--bg);padding:10px 0 14px;bo
       <div class="pdstats" id="pdStats"></div>
     </div>
   </details>
+  <div class="ialert" id="ialert" role="status" hidden></div>
   <div class="views" id="views" role="tablist" aria-label="Project view">
     <button type="button" role="tab" data-view="board">Board</button><button type="button" role="tab" data-view="gantt">Gantt</button><button type="button" role="tab" data-view="wire">Wireframe</button>
   </div>
@@ -461,6 +473,7 @@ dialog .act{position:sticky;bottom:0;background:var(--bg);padding:10px 0 14px;bo
       <label>Start date<input id="fStart" type="date"></label>
       <label>Due date<input id="fDue" type="date"></label>
     </div>
+    <label class="chk"><input type="checkbox" id="fUrg"> Immediate: needs attention now (alerts its owner until the task is done)</label>
     <label>Column<select id="fCol"><option value="start">Start</option><option value="doing">Doing</option><option value="done">Done</option></select></label>
     <fieldset>
       <legend>Checklist</legend>
@@ -547,7 +560,7 @@ function autoMove(t){
   t.col=c;t.order=maxOrder(c)+1;return true;
 }
 function normP(p){return {id:String(p.id),name:String(p.name||'Untitled project'),order:+p.order||0,updated:+p.updated||0,desc:String(p.desc||''),start:validDate(p.start),end:validDate(p.end)}}
-function norm(t){return {id:t.id,updated:+t.updated||0,created:+t.created||0,start:validDate(t.start),project:String(t.project||DEFP),title:String(t.title||'Untitled'),col:CN[t.col]?t.col:'start',order:+t.order||0,owner:t.owner||'',due:validDate(t.due),auto:t.auto!==false,ex:!!t.ex,notes:t.notes||'',files:Array.isArray(t.files)?t.files.filter(f=>f&&f.id&&!f.pending).map(f=>({id:String(f.id),name:String(f.name||'file'),type:String(f.type||''),size:+f.size||0,url:String(f.url||''),data:String(f.data||''),gh:String(f.gh||'')})):[],items:Array.isArray(t.items)?t.items.map(i=>({id:String(i.id||uid()),text:String(i.text||''),done:!!i.done})):[]}}
+function norm(t){return {id:t.id,updated:+t.updated||0,created:+t.created||0,start:validDate(t.start),project:String(t.project||DEFP),title:String(t.title||'Untitled'),col:CN[t.col]?t.col:'start',order:+t.order||0,owner:t.owner||'',due:validDate(t.due),auto:t.auto!==false,urgent:!!t.urgent,ex:!!t.ex,notes:t.notes||'',files:Array.isArray(t.files)?t.files.filter(f=>f&&f.id&&!f.pending).map(f=>({id:String(f.id),name:String(f.name||'file'),type:String(f.type||''),size:+f.size||0,url:String(f.url||''),data:String(f.data||''),gh:String(f.gh||'')})):[],items:Array.isArray(t.items)?t.items.map(i=>({id:String(i.id||uid()),text:String(i.text||''),done:!!i.done})):[]}}
 
 /* ---------- storage ---------- */
 function lsLoad(){try{const v=JSON.parse(localStorage.getItem(LS));return Array.isArray(v)?v:null}catch(e){return null}}
@@ -588,9 +601,9 @@ function fmtDate(d){if(!d)return '';const [y,m,dd]=d.split('-').map(Number);retu
 function tileHTML(t){
   const p=pct(t),i=COLS.findIndex(c=>c.k===t.col),late=t.due&&t.due<today()&&p<100;
   const meta=[t.owner&&esc(t.owner),t.due&&`<span class="${late?'late':''}">${late?'Overdue · ':'Due '}${esc(fmtDate(t.due))}</span>`].filter(Boolean).join(' · ');
-  return `<article class="tile${p===100?' full':''}" draggable="true" data-id="${esc(t.id)}">
+  return `<article class="tile${p===100?' full':''}${t.urgent&&!isDone(t)?' imm':''}" draggable="true" data-id="${esc(t.id)}">
   <div class="th"><h3>${esc(t.title)}</h3><button class="icon ed" aria-label="Edit ${esc(t.title)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
-  ${meta?`<div class="meta">${meta}</div>`:''}
+  ${meta||t.urgent&&!isDone(t)?`<div class="meta">${t.urgent&&!isDone(t)?'<span class="ibadge">IMMEDIATE</span>':''}${meta}</div>`:''}
   ${t.notes?`<p class="tnote">${esc(t.notes)}</p>`:''}
   <div class="prog"><div class="bar"><i style="width:${p}%"></i></div><b>${p}%</b></div>
   ${t.items.length?`<ul class="cl">${t.items.map(it=>`<li><label><input type="checkbox" data-item="${esc(it.id)}"${it.done?' checked':''}><span class="${it.done?'dn':''}">${esc(it.text)}</span></label></li>`).join('')}</ul>`:'<p class="none">No checklist yet. Edit to add steps.</p>'}
@@ -612,7 +625,7 @@ function render(flash){
   const P=projList().find(p=>p.id===cur);
   $('#pName').textContent=P?P.name:'Pracker';$('#pEdit').hidden=!P;
   if(!P){
-    $('#pdet').hidden=true;$('#views').hidden=true;$('#gantt').hidden=true;$('#wire').hidden=true;$('#ctabs').hidden=true;b.hidden=false;
+    $('#pdet').hidden=true;$('#ialert').hidden=true;$('#views').hidden=true;$('#gantt').hidden=true;$('#wire').hidden=true;$('#ctabs').hidden=true;b.hidden=false;
     b.innerHTML='<div class="nop"><h2 class="x">No projects yet</h2><p>Create a project from the Projects list, or say “create a project called Kitchen remodel with tasks for demolition, cabinets and painting”.</p></div>';
     $('#oNum').textContent='0%';$('#oBar').style.width='0';$('#oCap').textContent='overall progress';$('#note').textContent='';$('#undo').disabled=!undoStack.length;chips();return;
   }
@@ -624,7 +637,7 @@ function render(flash){
     <div class="add">${adding===c.k?`<form data-col="${c.k}"><input id="addIn" placeholder="Task name" maxlength="120" aria-label="New task name"><button class="btn pri">Add</button></form>`:`<button data-add="${c.k}">+ Add task</button>`}</div></section>`;
   }).join('');
   renderTabs();
-  renderDetails(P,all);renderView(P);
+  renderDetails(P,all);renderAlert(all);renderView(P);
   const op=all.length?Math.round(all.reduce((s,t)=>s+pct(t),0)/all.length):0;
   const items=all.flatMap(t=>t.items),done=items.filter(i=>i.done).length;
   $('#oNum').textContent=op+'%';$('#oBar').style.width=op+'%';
@@ -699,6 +712,28 @@ $('#pdDesc').addEventListener('change',e=>saveProjField('desc',e.target.value.tr
 $('#pdStart').addEventListener('change',e=>saveProjField('start',validDate(e.target.value)));
 $('#pdEnd').addEventListener('change',e=>saveProjField('end',validDate(e.target.value)));
 $('#pdStats').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openEdit(b.dataset.open)});
+
+/* ---------- immediate-task alert for "me" ---------- */
+const LSME='pt-me-v1';
+const isDone=t=>t.col==='done'||pct(t)===100;
+function myName(){try{return (localStorage.getItem(LSME)||'').trim()}catch(e){return ''}}
+const nm=x=>String(x||'').trim().toLowerCase();
+function isMine(t){const o=nm(t.owner),m=nm(myName());if(!o)return false;if(o==='me')return true;if(!m)return false;
+  return o===m||o.split(/\s*[,&\/]\s*|\s+and\s+/).includes(m)||o.split(/\s+/)[0]===m.split(/\s+/)[0]&&(o.split(/\s+/).length===1||m.split(/\s+/).length===1)}
+function renderAlert(all){
+  const el=$('#ialert'),td=today(),me=myName();
+  const imm=all.filter(t=>t.urgent&&!isDone(t)),mine=imm.filter(isMine).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1);
+  if(!mine.length&&!(imm.length&&!me)){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;
+  const ico='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>';
+  if(!mine.length){el.innerHTML=`<span class="ih">${ico}${plural(imm.length,'immediate task')}</span><p class="ip">Set your name to see the ones assigned to you. <button type="button" class="link" data-me>Set my name</button></p>`;return}
+  el.innerHTML=`<span class="ih">${ico}Immediate for you · ${mine.length}</span><ul>${mine.map(t=>{const late=t.due&&t.due<td;
+    return `<li><button type="button" data-open="${esc(t.id)}"><span>${esc(t.title)}</span>${t.due?`<em>${late?'overdue':t.due===td?'today':'due '+esc(fmtDate(t.due))}</em>`:''}</button></li>`}).join('')}</ul><span class="who">${me?`as ${esc(me)} · `:''}<button type="button" class="link" data-me>${me?'change':'Set my name'}</button></span>`;
+}
+$('#ialert').addEventListener('click',e=>{
+  const b=e.target.closest('[data-open]');if(b){openEdit(b.dataset.open);return}
+  if(e.target.closest('[data-me]')){const v=prompt('Your name, as it appears in task Owner fields:',myName());if(v==null)return;try{localStorage.setItem(LSME,v.trim().slice(0,40))}catch(x){}render()}
+});
 
 /* ---------- views: board / gantt / wireframe ---------- */
 let view='board',gScope='one';
@@ -920,7 +955,7 @@ function itemsHTML(){return draft.items.map((it,k)=>`<li><input type="checkbox" 
 function syncItems(){$('#fItems').querySelectorAll('input[type=text]').forEach(i=>draft.items[+i.dataset.k].text=i.value);$('#fItems').querySelectorAll('input[type=checkbox]').forEach(i=>draft.items[+i.dataset.k].done=i.checked)}
 function openEdit(id){
   const t=tasks[id];if(!t)return;draft=clone(t);
-  $('#fTitle').value=t.title;$('#fOwner').value=t.owner;$('#fDue').value=t.due;$('#fStart').value=t.start||'';$('#fCol').value=t.col;$('#fAuto').checked=t.auto;$('#fNotes').value=t.notes;$('#fNew').value='';
+  $('#fTitle').value=t.title;$('#fOwner').value=t.owner;$('#fDue').value=t.due;$('#fStart').value=t.start||'';$('#fCol').value=t.col;$('#fAuto').checked=t.auto;$('#fUrg').checked=t.urgent;$('#fNotes').value=t.notes;$('#fNew').value='';
   $('#fItems').innerHTML=itemsHTML();drawFiles();fHint('');$('#fDrop').hidden=inClaude&&!assets;$('#fDel').textContent='Delete';$('#fDel').dataset.arm='';
   try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}
   setTimeout(()=>$(t.items.length?'#fTitle':'#fNew').focus(),30);
@@ -1008,7 +1043,7 @@ $('#fDel').addEventListener('click',e=>{
 $('#ef').addEventListener('submit',e=>{
   e.preventDefault();syncItems();if($('#fNew').value.trim())draft.items.push({id:uid(),text:$('#fNew').value.trim(),done:false});
   const t=draft,colChanged=$('#fCol').value!==t.col;
-  Object.assign(t,{title:$('#fTitle').value.trim()||'Untitled',owner:$('#fOwner').value.trim(),due:validDate($('#fDue').value),start:validDate($('#fStart').value),auto:$('#fAuto').checked,notes:$('#fNotes').value,ex:false});
+  Object.assign(t,{title:$('#fTitle').value.trim()||'Untitled',owner:$('#fOwner').value.trim(),due:validDate($('#fDue').value),start:validDate($('#fStart').value),auto:$('#fAuto').checked,urgent:$('#fUrg').checked,notes:$('#fNotes').value,ex:false});
   t.items=t.items.filter(i=>i.text.trim());t.files=t.files.filter(f=>!f.pending);
   if(colChanged){t.col=$('#fCol').value;t.order=maxOrder(t.col)+1}else autoMove(t);
   dlg.close();tx('edit task',touch=>{tasks[t.id]=t;touch(t.id)});
@@ -1020,13 +1055,13 @@ const DEF={anthropic:{model:'claude-sonnet-5-5'},openai:{model:'gpt-4o-mini',bas
 const SYS=`You update a project board with three columns: "start", "doing", "done". Each task has a checklist. Turn the user's request (often spoken, so expect loose wording) into board operations.
 Reply with JSON only: {"ops":[...],"reply":"one short sentence confirming what changed, or asking for clarification"}.
 Operations (use task ids and item ids from the board):
-{"op":"add","title":"...","col":"start|doing|done","items":["step",...],"owner":"","start":"YYYY-MM-DD","due":"YYYY-MM-DD"}
+{"op":"add","title":"...","col":"start|doing|done","items":["step",...],"owner":"","start":"YYYY-MM-DD","due":"YYYY-MM-DD","urgent":false}
 {"op":"move","task":"<id>","col":"start|doing|done"}
 {"op":"check","task":"<id>","item":"<itemId>","done":true|false}
 {"op":"additem","task":"<id>","text":"..."}
 {"op":"delitem","task":"<id>","item":"<itemId>"}
 {"op":"rename","task":"<id>","title":"..."}
-{"op":"set","task":"<id>","owner":"...","start":"YYYY-MM-DD","due":"YYYY-MM-DD","notes":"..."}
+{"op":"set","task":"<id>","owner":"...","start":"YYYY-MM-DD","due":"YYYY-MM-DD","notes":"...","urgent":true|false}  ("urgent" marks a task as immediate / needs attention now)
 {"op":"del","task":"<id>"}
 {"op":"newproject","name":"..."}  (creates a project and switches to it; later "add" ops in the same reply go into it)
 {"op":"switch","project":"<projectId>"}  (opens another project; later ops apply to that project's tasks)
@@ -1053,9 +1088,9 @@ async function callProvider(c,prompt){
 }
 function parseJSON(s){if(s&&typeof s==='object')return s;s=String(s||'');const a=s.indexOf('{'),b=s.lastIndexOf('}');return JSON.parse(s.slice(a,b+1))}
 async function askAI(text){
-  const brd=projTasks().map(t=>({id:t.id,title:t.title,col:t.col,owner:t.owner||undefined,due:t.due||undefined,items:t.items.map(i=>({id:i.id,text:i.text,done:i.done}))}));
+  const brd=projTasks().map(t=>({id:t.id,title:t.title,col:t.col,owner:t.owner||undefined,due:t.due||undefined,urgent:t.urgent||undefined,items:t.items.map(i=>({id:i.id,text:i.text,done:i.done}))}));
   const P=projList().find(p=>p.id===cur),others=projList().filter(p=>p.id!==cur).map(p=>({id:p.id,name:p.name}));
-  const prompt=`${SYS}\nToday is ${today()}.\nOpen project: ${JSON.stringify(P?{id:P.id,name:P.name}:null)}\nOther projects: ${JSON.stringify(others)}\nBoard: ${JSON.stringify(brd)}\n\nRequest: ${text}`;
+  const prompt=`${SYS}\nToday is ${today()}.\n${myName()?`The person speaking is ${myName()} ("me" means them).\n`:''}Open project: ${JSON.stringify(P?{id:P.id,name:P.name}:null)}\nOther projects: ${JSON.stringify(others)}\nBoard: ${JSON.stringify(brd)}\n\nRequest: ${text}`;
   if(sample)return parseJSON(sample.json?await sample.json(prompt,{modelTier:'quick'}):(await sample(prompt,{modelTier:'quick'})).text);
   const c=aiCfg();if(c.key)return parseJSON(await callProvider(c,prompt));
   return null;
@@ -1075,7 +1110,7 @@ function applyOps(ops){
     if(o.op==='switch'){const p=findProject(o.project);if(p)cur=p.id;continue}
     if(o.op==='add'&&!cur)cur=newProject('My project',touch);
     const t=findTask(o.task);
-    if(o.op==='add'){const id=uid(),col=colKey(o.col)||'start';tasks[id]=norm({id,project:cur,title:String(o.title||'Untitled').slice(0,120),col,order:maxOrder(col)+1,owner:String(o.owner||'').slice(0,40),start:o.start,due:o.due,items:(Array.isArray(o.items)?o.items:[]).slice(0,20).map(x=>({id:uid(),text:String(x).slice(0,200),done:false}))});touch(id)}
+    if(o.op==='add'){const id=uid(),col=colKey(o.col)||'start';tasks[id]=norm({id,project:cur,title:String(o.title||'Untitled').slice(0,120),col,order:maxOrder(col)+1,owner:String(o.owner||'').slice(0,40),urgent:!!o.urgent,start:o.start,due:o.due,items:(Array.isArray(o.items)?o.items:[]).slice(0,20).map(x=>({id:uid(),text:String(x).slice(0,200),done:false}))});touch(id)}
     else if(!t)continue;
     else if(o.op==='move'&&colKey(o.col)){t.col=colKey(o.col);t.order=maxOrder(t.col)+1;touch(t.id)}
     else if(o.op==='check'){const i=findItem(t,o.item);if(i){i.done=o.done!==false;autoMove(t);touch(t.id)}}
@@ -1083,7 +1118,7 @@ function applyOps(ops){
     else if(o.op==='additem'&&o.text){t.items.push({id:uid(),text:String(o.text).slice(0,200),done:false});autoMove(t);touch(t.id)}
     else if(o.op==='delitem'){const i=findItem(t,o.item);if(i){t.items=t.items.filter(x=>x!==i);autoMove(t);touch(t.id)}}
     else if(o.op==='rename'&&o.title){t.title=String(o.title).slice(0,120);touch(t.id)}
-    else if(o.op==='set'){if(o.owner!=null)t.owner=String(o.owner).slice(0,40);if(o.due!=null)t.due=validDate(o.due);if(o.start!=null)t.start=validDate(o.start);if(o.notes!=null)t.notes=String(o.notes).slice(0,2000);touch(t.id)}
+    else if(o.op==='set'){if(o.owner!=null)t.owner=String(o.owner).slice(0,40);if(o.due!=null)t.due=validDate(o.due);if(o.start!=null)t.start=validDate(o.start);if(o.notes!=null)t.notes=String(o.notes).slice(0,2000);if(o.urgent!=null)t.urgent=!!o.urgent;touch(t.id)}
     else if(o.op==='del'){delete tasks[t.id];touch(t.id)}
   }});
   if(cur!==start){try{localStorage.setItem(LSC,cur)}catch(e){}render()}
