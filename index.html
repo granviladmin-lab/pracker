@@ -30,6 +30,11 @@ button{cursor:pointer}
 .side{background:var(--soft);border-right:1px solid var(--line);padding:clamp(18px,3vw,36px) 12px 24px;position:sticky;top:0;height:100dvh;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .side h2{font-size:18px;line-height:1.05;margin:0 4px 10px;border-top:8px solid var(--ink);padding-top:14px}
 .pl{display:grid;gap:4px}
+.prow{display:flex;align-items:stretch}
+.prow .pi{flex:1;min-width:0}
+.pdel{flex:none;border:0;background:none;color:inherit;opacity:.45;padding:0 10px;min-width:44px;min-height:44px;cursor:pointer;font:inherit;font-size:13px;font-weight:700}
+.pdel:hover,.pdel:focus-visible{opacity:1;color:var(--red)}
+.pdel.arm{opacity:1;background:var(--red);color:#fff}
 .pi{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;min-height:44px}
 .pi:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .pi[aria-current=true]{background:var(--ink);color:var(--bg)}
@@ -559,6 +564,7 @@ function autoMove(t){
   if(c===t.col)return false;
   t.col=c;t.order=maxOrder(c)+1;return true;
 }
+function toCol(t,c,ord){const moved=t.col!==c;t.col=c;t.order=ord==null?maxOrder(c)+1:ord;if(c==='done'&&moved)t.items.forEach(i=>i.done=true)}
 function normP(p){return {id:String(p.id),name:String(p.name||'Untitled project'),order:+p.order||0,updated:+p.updated||0,desc:String(p.desc||''),start:validDate(p.start),end:validDate(p.end)}}
 function norm(t){return {id:t.id,updated:+t.updated||0,created:+t.created||0,start:validDate(t.start),project:String(t.project||DEFP),title:String(t.title||'Untitled'),col:CN[t.col]?t.col:'start',order:+t.order||0,owner:t.owner||'',due:validDate(t.due),auto:t.auto!==false,urgent:!!t.urgent,ex:!!t.ex,notes:t.notes||'',files:Array.isArray(t.files)?t.files.filter(f=>f&&f.id&&!f.pending).map(f=>({id:String(f.id),name:String(f.name||'file'),type:String(f.type||''),size:+f.size||0,url:String(f.url||''),data:String(f.data||''),gh:String(f.gh||'')})):[],items:Array.isArray(t.items)?t.items.map(i=>({id:String(i.id||uid()),text:String(i.text||''),done:!!i.done})):[]}}
 
@@ -611,10 +617,18 @@ function tileHTML(t){
   <div class="tf"><button class="mv" data-to="${i>0?COLS[i-1].k:''}"${i===0?' disabled':''}>← ${i>0?COLS[i-1].n:''}</button><span class="mode">${t.auto&&t.items.length?'Auto-moves':'Manual'}</span><button class="mv" data-to="${i<2?COLS[i+1].k:''}"${i===2?' disabled':''}>${i<2?COLS[i+1].n:''} →</button></div>
 </article>`;
 }
+let pDelArm=null,pDelT=0;
+const TRASH='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+function deleteProject(id){
+  pDelArm=null;const P=projList().find(p=>p.id===id),n=P?P.name:'Project';
+  tx('delete project',touch=>{projTasks(id).forEach(t=>{delete tasks[t.id];touch(t.id)});delete projects[id];touch(id,'p')});
+  say(`“${n}” deleted. Undo is available.`);
+}
 function renderSide(){
   const l=projList();
   $('#plist').innerHTML=l.map(p=>{const ts=projTasks(p.id),pp=projPct(p.id),d=ts.filter(t=>pct(t)===100).length;
-    return `<button class="pi" data-p="${esc(p.id)}" aria-current="${p.id===cur}"><span class="pn">${esc(p.name)}</span><span class="pp">${pp}%</span><span class="ps">${d} of ${ts.length} task${ts.length===1?'':'s'} done</span><span class="pb"><i style="width:${pp}%"></i></span></button>`}).join('');
+    const arm=pDelArm===p.id;
+    return `<div class="prow"><button class="pi" data-p="${esc(p.id)}" aria-current="${p.id===cur}"><span class="pn">${esc(p.name)}</span><span class="pp">${pp}%</span><span class="ps">${d} of ${ts.length} task${ts.length===1?'':'s'} done</span><span class="pb"><i style="width:${pp}%"></i></span></button><button class="pdel${arm?' arm':''}" data-pdel="${esc(p.id)}" aria-label="${arm?'Confirm delete':'Delete project'} ${esc(p.name)}" title="${arm?(ts.length?`Delete project and ${ts.length} task${ts.length>1?'s':''}`:'Confirm delete'):'Delete project'}">${arm?'Delete?':TRASH}</button></div>`}).join('');
   $('#padd').innerHTML=addingP?`<form id="pAddF"><input id="pAddIn" placeholder="Project name" maxlength="60" aria-label="New project name"><button class="btn pri">Add</button></form>`:`<button id="pAdd" aria-label="New project">+ New<span class="lg"> project</span></button>`;
   if(addingP){const i=$('#pAddIn');if(i)i.focus()}
 }
@@ -892,7 +906,7 @@ board.addEventListener('change',e=>{
 board.addEventListener('click',e=>{
   const mv=e.target.closest('.mv'),ed=e.target.closest('.ed'),ad=e.target.closest('[data-add]'),vw=e.target.closest('[data-view]');
   if(vw){const t=tasks[vw.closest('.tile').dataset.id],f=t&&t.files.find(x=>x.id===vw.dataset.view);if(f)viewFile(f)}
-  else if(mv&&mv.dataset.to){const id=mv.closest('.tile').dataset.id;tx('move',touch=>{const t=tasks[id];t.col=mv.dataset.to;t.order=maxOrder(t.col)+1;touch(id)})}
+  else if(mv&&mv.dataset.to){const id=mv.closest('.tile').dataset.id;tx('move',touch=>{toCol(tasks[id],mv.dataset.to);touch(id)})}
   else if(ed)openEdit(ed.closest('.tile').dataset.id);
   else if(ad){adding=ad.dataset.add;render()}
 });
@@ -912,7 +926,7 @@ board.addEventListener('drop',e=>{
   let idx=els.findIndex(x=>{const r=x.getBoundingClientRect();return e.clientY<r.top+r.height/2});if(idx<0)idx=els.length;
   const list=colTasks(col).filter(t=>t.id!==id),a=list[idx-1]&&list[idx-1].order,b=list[idx]&&list[idx].order;
   const ord=a==null&&b==null?1:a==null?b-1:b==null?a+1:(a+b)/2;
-  tx('drag',touch=>{const t=tasks[id];if(!t)return;t.col=col;t.order=ord;touch(id)});
+  tx('drag',touch=>{const t=tasks[id];if(!t)return;toCol(t,col,ord);touch(id)});
 });
 $('#undo').addEventListener('click',undo);
 
@@ -920,6 +934,12 @@ $('#undo').addEventListener('click',undo);
 const maxPOrder=()=>Object.values(projects).reduce((m,p)=>Math.max(m,p.order||0),0);
 function newProject(name,touch){const id=uid();projects[id]={id,name:String(name).slice(0,60)||'Untitled project',order:maxPOrder()+1};touch(id,'p');return id}
 $('.side').addEventListener('click',e=>{
+  const pd=e.target.closest('[data-pdel]');
+  if(pd){const id=pd.dataset.pdel;clearTimeout(pDelT);
+    if(pDelArm===id){deleteProject(id);return}
+    pDelArm=id;renderSide();const b=[...document.querySelectorAll('[data-pdel]')].find(x=>x.dataset.pdel===id);if(b)b.focus();
+    pDelT=setTimeout(()=>{if(pDelArm===id){pDelArm=null;renderSide()}},4000);return}
+  if(pDelArm){pDelArm=null;renderSide()}
   const pi=e.target.closest('[data-p]');
   if(pi){selectProject(pi.dataset.p);return}
   if(e.target.closest('#pAdd')){addingP=true;renderSide()}
@@ -944,9 +964,7 @@ $('#pf').addEventListener('submit',e=>{
 $('#pfDel').addEventListener('click',e=>{
   const b=e.currentTarget,id=editP,n=projTasks(id).length;
   if(!b.dataset.arm){b.dataset.arm='1';b.textContent=n?`Delete project and ${n} task${n>1?'s':''}`:'Confirm delete';return}
-  pDlg.close();
-  tx('delete project',touch=>{projTasks(id).forEach(t=>{delete tasks[t.id];touch(t.id)});delete projects[id];touch(id,'p')});
-  say('Project deleted. Undo is available.');
+  pDlg.close();deleteProject(id);
 });
 
 /* ---------- edit dialog ---------- */
@@ -1045,7 +1063,7 @@ $('#ef').addEventListener('submit',e=>{
   const t=draft,colChanged=$('#fCol').value!==t.col;
   Object.assign(t,{title:$('#fTitle').value.trim()||'Untitled',owner:$('#fOwner').value.trim(),due:validDate($('#fDue').value),start:validDate($('#fStart').value),auto:$('#fAuto').checked,urgent:$('#fUrg').checked,notes:$('#fNotes').value,ex:false});
   t.items=t.items.filter(i=>i.text.trim());t.files=t.files.filter(f=>!f.pending);
-  if(colChanged){t.col=$('#fCol').value;t.order=maxOrder(t.col)+1}else autoMove(t);
+  if(colChanged)toCol(t,$('#fCol').value);else autoMove(t);
   dlg.close();tx('edit task',touch=>{tasks[t.id]=t;touch(t.id)});
 });
 
@@ -1110,9 +1128,9 @@ function applyOps(ops){
     if(o.op==='switch'){const p=findProject(o.project);if(p)cur=p.id;continue}
     if(o.op==='add'&&!cur)cur=newProject('My project',touch);
     const t=findTask(o.task);
-    if(o.op==='add'){const id=uid(),col=colKey(o.col)||'start';tasks[id]=norm({id,project:cur,title:String(o.title||'Untitled').slice(0,120),col,order:maxOrder(col)+1,owner:String(o.owner||'').slice(0,40),urgent:!!o.urgent,start:o.start,due:o.due,items:(Array.isArray(o.items)?o.items:[]).slice(0,20).map(x=>({id:uid(),text:String(x).slice(0,200),done:false}))});touch(id)}
+    if(o.op==='add'){const id=uid(),col=colKey(o.col)||'start';tasks[id]=norm({id,project:cur,title:String(o.title||'Untitled').slice(0,120),col,order:maxOrder(col)+1,owner:String(o.owner||'').slice(0,40),urgent:!!o.urgent,start:o.start,due:o.due,items:(Array.isArray(o.items)?o.items:[]).slice(0,20).map(x=>({id:uid(),text:String(x).slice(0,200),done:col==='done'}))});touch(id)}
     else if(!t)continue;
-    else if(o.op==='move'&&colKey(o.col)){t.col=colKey(o.col);t.order=maxOrder(t.col)+1;touch(t.id)}
+    else if(o.op==='move'&&colKey(o.col)){toCol(t,colKey(o.col));touch(t.id)}
     else if(o.op==='check'){const i=findItem(t,o.item);if(i){i.done=o.done!==false;autoMove(t);touch(t.id)}}
     else if(o.op==='checkall'){t.items.forEach(i=>i.done=true);autoMove(t);touch(t.id)}
     else if(o.op==='additem'&&o.text){t.items.push({id:uid(),text:String(o.text).slice(0,200),done:false});autoMove(t);touch(t.id)}
