@@ -374,6 +374,30 @@ dialog form{min-height:100%;align-content:start;padding:16px 16px 0}
 dialog h2{font-size:24px}
 dialog .act{position:sticky;bottom:0;background:var(--bg);padding:10px 0 14px;border-top:1px solid var(--line)}
 }
+.srch{position:relative;margin:0 0 14px}
+.srch .sbox{display:flex;align-items:center;border:2px solid var(--line);background:var(--card)}
+.srch .sbox:focus-within{border-color:var(--ink);outline:3px solid var(--red);outline-offset:2px}
+.srch .sico{flex:none;width:44px;display:grid;place-items:center;color:var(--grey)}
+.srch input{flex:1;border:0;background:none;padding:8px 4px;font-size:16px;min-height:44px;outline:none}
+.srch input::-webkit-search-cancel-button{display:none}
+.srch kbd{flex:none;margin-right:10px;font:600 12px/1 Archivo,system-ui,sans-serif;color:var(--grey);border:1px solid var(--line);padding:4px 7px}
+.srch .sclr{flex:none;width:44px;min-height:44px;border:0;background:none;color:var(--grey);font-size:16px}
+.srch .sclr:hover{color:var(--ink)}
+.sres{position:absolute;z-index:35;left:0;right:0;top:calc(100% + 4px);background:var(--bg);border:2px solid var(--ink);box-shadow:0 12px 32px #0003;max-height:min(70vh,560px);overflow-y:auto;overscroll-behavior:contain}
+.sres h4{margin:0;padding:10px 14px 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--grey)}
+.sres .sr{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:9px 14px;min-height:44px}
+.sres .sr[aria-selected=true]{background:color-mix(in srgb,var(--ink) 8%,transparent);box-shadow:inset 4px 0 var(--red)}
+.sres .st{display:flex;gap:8px;align-items:baseline;font-weight:700}
+.sres .st span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sres .sm{flex:none;font-size:13px;font-weight:600;color:var(--grey)}
+.sres .sm.done{color:var(--red)}
+.sres .ss{font-size:14px;color:var(--grey);line-height:1.4;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sres .ss i{font-style:normal;font-weight:600;color:var(--ink)}
+.sres mark{background:color-mix(in srgb,var(--red) 28%,transparent);color:inherit;padding:0 1px}
+.sres .snone{padding:14px;color:var(--grey);margin:0}
+@media(max-height:560px){.srch{margin-bottom:6px}.srch input{min-height:40px}.srch kbd{display:none}}
+@media(max-width:600px){.srch{margin-bottom:10px}.srch kbd{display:none}.sres{max-height:62dvh}.sres .st{flex-wrap:wrap;gap:0 8px}.sres .st span:first-child{flex-basis:100%;white-space:normal}}
+@media(pointer:coarse){.srch kbd{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -392,6 +416,15 @@ dialog .act{position:sticky;bottom:0;background:var(--bg);padding:10px 0 14px;bo
   <div class="padd" id="padd"></div>
 </aside>
 <div class="wrap">
+  <div class="srch" id="srch" role="search">
+    <div class="sbox">
+      <span class="sico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>
+      <input type="search" id="sIn" placeholder="Search projects, tasks, notes, checklists, people, files" aria-label="Search everything" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="sRes" aria-autocomplete="list">
+      <kbd id="sKbd">/</kbd>
+      <button type="button" class="sclr" id="sClr" aria-label="Clear search" hidden>✕</button>
+    </div>
+    <div class="sres" id="sRes" role="listbox" aria-label="Search results" hidden></div>
+  </div>
   <header class="top">
     <div>
       <div class="ttl"><h1 class="x" id="pName">Pracker</h1><button class="icon" id="pEdit" aria-label="Rename or delete this project" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
@@ -1356,6 +1389,88 @@ function goLocal(msg){
   if(saved&&!savedP&&Object.values(tasks).some(t=>t.project===DEFP))projects[DEFP]={id:DEFP,name:'My project',order:1};
   pickCur();render();if(msg)say(msg,true);
   if(syncOn())syncNow();
+}
+/* ---------- global search ---------- */
+{
+const sIn=$('#sIn'),sRes=$('#sRes'),sClr=$('#sClr');
+let hits=[],sel=0;
+const terms=q=>q.toLowerCase().split(/\s+/).filter(Boolean);
+function hl(text,ts){
+  const lo=text.toLowerCase(),r=[];
+  ts.forEach(w=>{let i=lo.indexOf(w);while(i>-1){r.push([i,i+w.length]);i=lo.indexOf(w,i+w.length)}});
+  if(!r.length)return esc(text);
+  r.sort((a,b)=>a[0]-b[0]);const m=[r[0].slice()];r.slice(1).forEach(x=>{const l=m[m.length-1];if(x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else m.push(x.slice())});
+  let o='',p=0;m.forEach(([a,b])=>{o+=esc(text.slice(p,a))+'<mark>'+esc(text.slice(a,b))+'</mark>';p=b});return o+esc(text.slice(p));
+}
+function snip(text,ts,n=90){
+  text=String(text).replace(/\s+/g,' ').trim();const lo=text.toLowerCase();
+  let i=Math.min(...ts.map(w=>{const k=lo.indexOf(w);return k<0?1e9:k}));if(i===1e9)i=0;
+  const a=Math.max(0,i-30),b=Math.min(text.length,a+n);
+  return (a>0?'…':'')+hl(text.slice(a,b),ts)+(b<text.length?'…':'');
+}
+function search(q){
+  const ts=terms(q);if(!ts.length)return [];
+  const pl=projList(),pn=Object.fromEntries(pl.map(p=>[p.id,p.name])),out=[];
+  pl.forEach(p=>{
+    const f=[['name',p.name],['description',p.desc||'']],all=f.map(x=>x[1]).join('\n').toLowerCase();
+    if(!ts.every(w=>all.includes(w)))return;
+    const nm=ts.some(w=>p.name.toLowerCase().includes(w)),dm=!nm||ts.some(w=>!p.name.toLowerCase().includes(w))&&p.desc;
+    out.push({k:'p',id:p.id,score:(nm?60:10)+(p.id===cur?5:0),title:p.name,ts,why:dm&&p.desc?[['Description',p.desc]]:[],meta:projTasks(p.id).length+' tasks'});
+  });
+  Object.values(tasks).forEach(t=>{
+    const f=[['Title',t.title],['Owner',t.owner],['Notes',t.notes],...t.items.map(i=>[i.done?'Done step':'Step',i.text]),...t.files.map(x=>['File',x.name]),['Project',pn[t.project]||'']];
+    const lows=f.map(x=>String(x[1]||'').toLowerCase());
+    if(!ts.every(w=>lows.some(l=>l.includes(w))))return;
+    if(!ts.some(w=>lows.slice(0,-1).some(l=>l.includes(w))))return;
+    const tl=lows[0];let score=ts.filter(w=>tl.includes(w)).length*20+(tl.startsWith(ts[0])?15:0)+(t.project===cur?5:0)-(t.col==='done'?4:0);
+    const why=[];f.forEach((x,i)=>{if(i===0||x[0]==='Project'||!x[1])return;if(ts.some(w=>lows[i].includes(w))){why.push(x);score+=x[0]==='Notes'?6:x[0]==='Owner'?8:4}});
+    out.push({k:'t',id:t.id,score,title:t.title,ts,why,meta:(pn[t.project]||'Untitled project')+' · '+CN[t.col]+(t.due?' · due '+fmtDate(t.due):''),done:t.col==='done'});
+  });
+  return out.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title)).slice(0,60);
+}
+function rowHTML(h,i){
+  const why=h.why.slice(0,2).map(([l,v])=>`<i>${esc(l)}:</i> ${snip(v,h.ts)}`).join(' &nbsp;·&nbsp; ');
+  return `<button type="button" class="sr" role="option" id="sr${i}" data-i="${i}" aria-selected="${i===sel}"><div class="st"><span>${hl(h.title,h.ts)}</span><span class="sm${h.done?' done':''}">${esc(h.meta)}</span></div>${why?`<div class="ss">${why}</div>`:''}</button>`;
+}
+function draw(){
+  const q=sIn.value.trim();sClr.hidden=!sIn.value;$('#sKbd').hidden=!!sIn.value;
+  if(!q){close();return}
+  hits=search(q);sel=Math.min(sel,Math.max(0,hits.length-1));
+  const P=hits.filter(h=>h.k==='p'),T=hits.filter(h=>h.k==='t');let i=0,o='';
+  if(P.length)o+='<h4>Projects</h4>'+P.map(h=>rowHTML(h,i++)).join('');
+  if(T.length)o+=`<h4>Tasks · ${T.length}${T.length===60?'+':''}</h4>`+T.map(h=>rowHTML(h,i++)).join('');
+  hits=[...P,...T];
+  sRes.innerHTML=o||`<p class="snone">Nothing matches “${esc(q)}”.</p>`;
+  sRes.hidden=false;sIn.setAttribute('aria-expanded','true');
+  sIn.setAttribute('aria-activedescendant',hits.length?'sr'+sel:'');
+}
+function close(){sRes.hidden=true;sIn.setAttribute('aria-expanded','false');sIn.removeAttribute('aria-activedescendant')}
+function mark(){sRes.querySelectorAll('.sr').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===sel));const el=$('#sr'+sel);if(el){el.scrollIntoView({block:'nearest'});sIn.setAttribute('aria-activedescendant',el.id)}}
+function go(h){
+  if(!h)return;close();sIn.blur();
+  if(view!=='board'){view='board';try{localStorage.setItem(LSV,view)}catch(x){}}
+  if(h.k==='p'){selectProject(h.id);scrollTo({top:0});return}
+  const t=tasks[h.id];if(!t)return;
+  curCol=t.col;selectProject(t.project);
+  requestAnimationFrame(()=>{const el=board.querySelector(`.tile[data-id="${CSS.escape(t.id)}"]`);if(!el)return;
+    if(phone.matches)showCol(t.col,false);el.scrollIntoView({block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');openEdit(t.id)});
+}
+sIn.addEventListener('input',()=>{sel=0;draw()});
+sIn.addEventListener('focus',()=>{if(sIn.value.trim())draw()});
+sIn.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(sRes.hidden){draw();return}e.preventDefault();if(!hits.length)return;sel=(sel+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;mark()}
+  else if(e.key==='Enter'){e.preventDefault();if(sRes.hidden)draw();else go(hits[sel])}
+  else if(e.key==='Escape'){e.preventDefault();if(!sRes.hidden&&sIn.value)close();else{sIn.value='';draw();sIn.blur()}}
+});
+sRes.addEventListener('mousedown',e=>e.preventDefault());
+sRes.addEventListener('click',e=>{const b=e.target.closest('.sr');if(b)go(hits[+b.dataset.i])});
+sClr.addEventListener('click',()=>{sIn.value='';draw();sIn.focus()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#srch'))close()});
+document.addEventListener('keydown',e=>{
+  const a=document.activeElement,typing=a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable);
+  if(document.querySelector('dialog[open]'))return;
+  if((e.key==='k'&&(e.ctrlKey||e.metaKey))||(e.key==='/'&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey)){e.preventDefault();drawer(false);sIn.focus();sIn.select()}
+});
 }
 render();
 if(inClaude){
